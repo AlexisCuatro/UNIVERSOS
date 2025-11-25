@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anna</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            overflow: hidden;
+            background: #000;
+            font-family: 'Arial', sans-serif;
+        }
+
+        #universe {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+            background: radial-gradient(ellipse at center, #1a1a2e 0%, #000000 100%);
+        }
+
+        .star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle 3s infinite;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        #solar-system {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 1000px;
+            height: 1000px;
+        }
+
+        .sun {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100px;
+            height: 100px;
+            background: radial-gradient(circle, #ffd700, #ff8c00);
+            border-radius: 50%;
+            box-shadow: 0 0 80px #ff8c00, 0 0 120px #ff6600;
+            z-index: 10;
+            cursor: pointer;
+        }
+
+        .orbit {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.15);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .planet-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .planet {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+            z-index: 5;
+        }
+
+        .planet:hover {
+            transform: translate(-50%, -50%) scale(1.4) !important;
+        }
+
+        .planet-name {
+            position: absolute;
+            bottom: -25px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+            white-space: nowrap;
+            text-shadow: 0 0 5px black, 0 0 10px black;
+            pointer-events: none;
+            background: rgba(0,0,0,0.5);
+            padding: 3px 8px;
+            border-radius: 5px;
+        }
+
+        #info-panel {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.9);
+            color: white;
+            padding: 25px;
+            border-radius: 15px;
+            border: 2px solid rgba(255, 215, 0, 0.5);
+            max-width: 350px;
+            display: none;
+            backdrop-filter: blur(10px);
+            animation: slideIn 0.5s;
+            z-index: 1000;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        #info-panel h2 {
+            margin-bottom: 15px;
+            color: #ffd700;
+            font-size: 24px;
+        }
+
+        #info-panel p {
+            line-height: 1.6;
+            font-size: 14px;
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(255,255,255,0.1);
+            border: none;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            width: 35px;
+            height: 35px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+        }
+
+        .close-btn:hover {
+            background: rgba(255,102,0,0.3);
+        }
+
+        .title {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: white;
+            font-size: 32px;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+            z-index: 100;
+        }
+    </style>
+</head>
+<body>
+    <div id="universe">
+        <h1 class="title">Mi universo...eres tú<br> (pulsa los planetas) </h1>
+        <div id="solar-system">
+            <div class="sun" onclick="showInfo('Sol')"></div>
+            <div id="planets-container"></div>
+        </div>
+        <div id="info-panel">
+            <button class="close-btn" onclick="closeInfo()">×</button>
+            <h2 id="planet-title"></h2>
+            <p id="planet-description"></p>
+        </div>
+    </div>
+
+    <script>
+        const planetData = {
+            'Sol': {
+                description: '✨Amor es una palabra, pero tú eres el sentimiento de amar. Te amo porque amo todo de ti; no te amo poco, te amo completamente, con todo lo que existe, hasta morir. Porque si vivir se trata de sobrevivir, te amaré hasta el fin de mi existir. No es que no muera de amor, muero de ti. Solía tenerle miedo a morir de amor, tal vez porque tenía miedo de que no fuera valorado cada latido de mi corazón; pero cuando te conocí descubrí que no había otra manera de amarte que muriéndome de amor, porque es lo que siento por ti. Hoy me gusta la vida mucho más, porque en cada puesta de sol, cada flor perfecta, cada cosa que amo en esta vida hace referencia a ti, querida. Y si nunca nos hubiéramos enamorado y te viera hoy por primera vez, me enamoraría de ti otra vez.✨'
+            },
+            'Mercurio': {
+                description: 'Que dure lo que tenga que durar. Que dure meses, días o años, que dure una vida entera, que dure la eternidad, que dure un segundo, que dure un susurro pero que sea contigo 💫'
+            },
+            'Venus': {
+                description: 'Tengo miedo de verte, de perderte. Tengo ganas de hallarte, tengo esperanzas de hallarte. Tengo urgencia de oírte, necesidad de oírte, felicidad de oírte. En resumen: déjame en visto, no me respondas, enójate conmigo. Puedes creer que soy lo peor que te pasó; mírame como todo, menos con ojos de que nunca te amé. Porque si pudiera volver en el tiempo, te amaría como no te imaginas, tanto que nunca sabrías qué es la falta de amor. Solo no pienses que yo me olvidé de ti… 🌟'
+            },
+            'Tierra': {
+                description: 'Amada mía, rompiste mi barrera de miedos e inquietudes. Tus caricias son como una dimensión de luciérnagas en noches estrelladas. Un beso tuyo es como un viaje a todos los universos. Convertiste mi mundo en un jardín colorido. Me abrazas con una calidez como si de un rayo de sol se tratara, y nunca pensé que hablar sería agradable hasta que te escuché. Todo cobró sentido gracias a ti. 💚'
+            },
+            'Marte': {
+                description: 'No me gusta estar solo, pero lo he estado toda mi vida. Hay momentos en los que alguien me acompaña, pero termina escapando. Tengo algo de malo; también suelo arruinarlo. Digo o hago cosas sin pensar, sin medir mis sentimientos, y termino arrepintiéndome… hasta que te encontré a ti, mi amada. 💪❤️'
+            },
+            'Júpiter': {
+                description: 'Adoro tanto pasar tiempo contigo. No necesito horas ni días enteros, porque cada minuto a tu lado es más que suficiente para sentirme plena. Tu risa, cuando se mezcla con la mía, me recuerda lo amada que soy. Hay paz en ese instante, hay verdad. Y tus caricias tienen el poder de hacerme olvidar todo, de hacerme sonreír tanto que hasta mi boca duele de felicidad. Estar contigo es estar en casa: sin tiempo, sin miedo, sin duda. Solo tú y yo, siendo. 🌠'
+            },
+            'Saturno': {
+                description: 'Las palabras que nacen de tus ojos son más dulces que cualquier canción que mi alma haya escuchado. No necesitas hablar, porque ya tus pupilas dicen todo: que hay ternura, que hay fuego, que hay un universo al que me quiero mudar. Con dos palabras tuyas, con un simple saludo, dejo de ser quien era para convertirme en algo mejor. Tú no lo sabes, pero cada vez que cruzas frente a mí, mi mundo se detiene y renace, como si el tiempo dijera: “Ahora sí vale la pena seguir adelante”.✨💛'
+            },
+            'Urano': {
+                description: 'Si tuviera que besarte y luego irme al infierno, lo haría para poder presumir con los demonios que vi el cielo sin haber entrado en él. 💙'
+            },
+            'Neptuno': {
+                description: 'Si hago cosas por ti, no es para que me ames, es para que sepas que te amo… 🌊💙'
+            }
+        };
+
+        const planets = [
+            { name: 'Mercurio', size: 12, orbitRadius: 100, speed: 2, color: '#8c7853' },
+            { name: 'Venus', size: 18, orbitRadius: 140, speed: 1.5, color: '#ffc649' },
+            { name: 'Tierra', size: 20, orbitRadius: 180, speed: 1.2, color: '#4a90e2' },
+            { name: 'Marte', size: 16, orbitRadius: 220, speed: 1, color: '#e27b58' },
+            { name: 'Júpiter', size: 45, orbitRadius: 290, speed: 0.6, color: '#c88b3a' },
+            { name: 'Saturno', size: 40, orbitRadius: 350, speed: 0.5, color: '#f4d03f' },
+            { name: 'Urano', size: 28, orbitRadius: 400, speed: 0.35, color: '#4fd0e7' },
+            { name: 'Neptuno', size: 26, orbitRadius: 450, speed: 0.25, color: '#4169e1' }
+        ];
+
+        // Crear estrellas
+        function createStars() {
+            const universe = document.getElementById('universe');
+            for (let i = 0; i < 200; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                const size = Math.random() * 2.5 + 0.5;
+                star.style.width = size + 'px';
+                star.style.height = size + 'px';
+                star.style.left = Math.random() * 100 + '%';
+                star.style.top = Math.random() * 100 + '%';
+                star.style.animationDelay = Math.random() * 3 + 's';
+                universe.appendChild(star);
+            }
+        }
+
+        // Crear planetas
+        function createPlanets() {
+            const solarSystem = document.getElementById('solar-system');
+            const container = document.getElementById('planets-container');
+            
+            planets.forEach((planet) => {
+                // Crear órbita
+                const orbit = document.createElement('div');
+                orbit.className = 'orbit';
+                orbit.style.width = planet.orbitRadius * 2 + 'px';
+                orbit.style.height = planet.orbitRadius * 2 + 'px';
+                solarSystem.appendChild(orbit);
+
+                // Crear contenedor del planeta que rota
+                const planetContainer = document.createElement('div');
+                planetContainer.className = 'planet-container';
+                planetContainer.dataset.speed = planet.speed;
+                planetContainer.dataset.angle = Math.random() * 360;
+                
+                // Crear planeta
+                const planetEl = document.createElement('div');
+                planetEl.className = 'planet';
+                planetEl.style.width = planet.size + 'px';
+                planetEl.style.height = planet.size + 'px';
+                planetEl.style.background = planet.color;
+                planetEl.style.boxShadow = `0 0 15px ${planet.color}, inset -5px -5px 10px rgba(0,0,0,0.5)`;
+                planetEl.onclick = () => showInfo(planet.name);
+
+                // Añadir nombre del planeta
+                const nameLabel = document.createElement('div');
+                nameLabel.className = 'planet-name';
+                nameLabel.textContent = planet.name;
+                planetEl.appendChild(nameLabel);
+
+                planetContainer.appendChild(planetEl);
+                container.appendChild(planetContainer);
+
+                // Guardar datos para animación
+                planetContainer.planet = planet;
+                planetContainer.planetEl = planetEl;
+            });
+
+            // Iniciar animación
+            animate();
+        }
+
+        function animate() {
+            const containers = document.querySelectorAll('.planet-container');
+            
+            containers.forEach(container => {
+                const planet = container.planet;
+                const planetEl = container.planetEl;
+                
+                // Actualizar ángulo
+                let angle = parseFloat(container.dataset.angle);
+                angle += planet.speed * 0.5;
+                container.dataset.angle = angle;
+                
+                // Calcular posición
+                const rad = angle * Math.PI / 180;
+                const x = 500 + Math.cos(rad) * planet.orbitRadius;
+                const y = 500 + Math.sin(rad) * planet.orbitRadius;
+                
+                // Aplicar posición
+                planetEl.style.left = x + 'px';
+                planetEl.style.top = y + 'px';
+                planetEl.style.transform = 'translate(-50%, -50%)';
+            });
+            
+            requestAnimationFrame(animate);
+        }
+
+        function showInfo(planetName) {
+            const panel = document.getElementById('info-panel');
+            const title = document.getElementById('planet-title');
+            const description = document.getElementById('planet-description');
+            
+            title.textContent = planetName;
+            description.textContent = planetData[planetName].description;
+            panel.style.display = 'block';
+        }
+
+        function closeInfo() {
+            document.getElementById('info-panel').style.display = 'none';
+        }
+
+        // Inicializar
+        createStars();
+        createPlanets();
+    </script>
+</body>
+</html>

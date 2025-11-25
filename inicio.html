@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Pulsa el corazón</title>
+  <style>
+    :root{
+      --bg:#000;
+      --heart-size:200px;
+      --pulse-scale:1.08;
+    }
+    html,body{height:100%;}
+    body{
+      margin:0;
+      background:var(--bg);
+      overflow:hidden;
+      font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      color:#fff;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
+
+    /* Lienzo de estrellas (full screen) */
+    canvas.stars{
+      position:fixed;
+      inset:0;
+      width:100%;
+      height:100%;
+      z-index:0;
+    }
+
+    /* Contenedor centrado */
+    .center{
+      position:relative;
+      z-index:2;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap:1rem;
+      flex-direction:column;
+      pointer-events:none; /* los eventos los maneja el botón */
+    }
+
+    /* Botón con forma de corazón (usamos SVG internamente) */
+    .heart-btn{
+      width:var(--heart-size);
+      height:var(--heart-size);
+      border-radius:50%;
+      display:inline-grid;
+      place-items:center;
+      background:transparent;
+      border:none;
+      cursor:pointer;
+      padding:0;
+      pointer-events:all;
+      transform-origin:center;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Pulso y brillo */
+    .heart-svg{
+      width:100%;
+      height:100%;
+      display:block;
+      transform-origin:center;
+      animation:beat 1s ease-in-out infinite;
+      filter:drop-shadow(0 0 12px rgba(255,50,120,0.35));
+    }
+
+    /* Texto dentro del corazón */
+    .heart-label{
+      position:absolute;
+      font-weight:700;
+      user-select:none;
+      pointer-events:none;
+      font-size:1.2rem;
+      letter-spacing:0.02em;
+    }
+
+    @keyframes beat{
+      0%{ transform: scale(1); }
+      25%{ transform: scale(var(--pulse-scale)); }
+      50%{ transform: scale(0.98); }
+      75%{ transform: scale(var(--pulse-scale)); }
+      100%{ transform: scale(1); }
+    }
+
+    /* Brillo interno animado (usamos un pseudo elemento en el SVG via class) */
+    .glow-anim{ animation:glow 2.2s ease-in-out infinite; }
+    @keyframes glow{
+      0%{ filter: drop-shadow(0 0 6px rgba(255,90,140,0.25)); }
+      50%{ filter: drop-shadow(0 0 30px rgba(255,90,140,0.6)); }
+      100%{ filter: drop-shadow(0 0 6px rgba(255,90,140,0.25)); }
+    }
+
+    /* Animación al pulsar: pequeña explosión y desvanecimiento */
+    .heart-btn.clicked .heart-svg{
+      animation:pop .55s cubic-bezier(.2,.8,.2,1) forwards;
+    }
+    .heart-btn.clicked .heart-label{
+      animation:fadeUp .55s linear forwards;
+    }
+    @keyframes pop{
+      0%{ transform:scale(1); opacity:1; }
+      50%{ transform:scale(1.35); opacity:1; }
+      100%{ transform:scale(0.25); opacity:0; }
+    }
+    @keyframes fadeUp{
+      0%{ transform:translateY(0); opacity:1; }
+      100%{ transform:translateY(-20px); opacity:0; }
+    }
+
+    /* Texto pequeño de instrucción */
+    .hint{
+      margin-top:14px;
+      color:rgba(255,255,255,0.75);
+      font-size:0.95rem;
+      opacity:0.9;
+      pointer-events:none;
+    }
+
+    /* Efecto de centelleo alrededor del corazón (anillo de luz) */
+    .ring{
+      position:absolute;
+      width:calc(var(--heart-size) * 1.6);
+      height:calc(var(--heart-size) * 1.6);
+      border-radius:50%;
+      left:50%;
+      top:50%;
+      transform:translate(-50%,-50%);
+      pointer-events:none;
+      z-index:1;
+      background:radial-gradient(circle at 50% 40%, rgba(255,120,160,0.12), transparent 35%);
+      filter: blur(18px);
+      animation:ringPulse 2.2s ease-in-out infinite;
+    }
+    @keyframes ringPulse{
+      0%{ transform:translate(-50%,-50%) scale(0.98); opacity:0.7 }
+      50%{ transform:translate(-50%,-50%) scale(1.05); opacity:1 }
+      100%{ transform:translate(-50%,-50%) scale(0.98); opacity:0.7 }
+    }
+
+    /* Responsivo */
+    @media (max-width:480px){
+      :root{ --heart-size:140px; }
+      .heart-label{ font-size:1rem; }
+    }
+  </style>
+</head>
+<body>
+  <!-- canvas para las estrellas -->
+  <canvas class="stars" id="stars"></canvas>
+
+  <div class="center">
+    <div class="ring" aria-hidden="true"></div>
+
+    <button class="heart-btn" id="heartBtn" aria-label="Pulsa para entrar" title="Pulsa">
+      <!-- SVG corazón -- preferible a formas CSS por control y nitidez -->
+      <svg class="heart-svg glow-anim" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" role="img">
+        <defs>
+          <linearGradient id="g1" x1="0%" x2="100%" y1="0%" y2="100%">
+            <stop offset="0%" stop-color="#ff6ea6" />
+            <stop offset="100%" stop-color="#ff3f7a" />
+          </linearGradient>
+          <filter id="softGlow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="4" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+        <g filter="url(#softGlow)">
+          <path fill="url(#g1)" d="M50 88s-1-0-5-3c-9-6-33-22-33-42 0-12 9-22 22-22 7 0 11 3 14 6 3-3 8-6 15-6 13 0 22 10 22 22 0 20-24 36-33 42-4 3-5 3-5 3z"/>
+        </g>
+      </svg>
+      <span class="heart-label">Anni</span>
+    </button>
+
+    <div class="hint"></div>
+  </div>
+
+  <script>
+    // --- Estrellas brillando en canvas ---
+    const canvas = document.getElementById('stars');
+    const ctx = canvas.getContext('2d');
+    let W = canvas.width = innerWidth;
+    let H = canvas.height = innerHeight;
+
+    window.addEventListener('resize', ()=>{
+      W = canvas.width = innerWidth;
+      H = canvas.height = innerHeight;
+      initStars();
+    });
+
+    const numStars = Math.floor((W*H)/9000); // cantidad de estrellas según pantalla
+    const stars = [];
+
+    function rand(a,b){ return a + Math.random()*(b-a); }
+
+    function Star(x,y,r,alpha, twinkleSpeed){
+      this.x = x; this.y = y; this.r = r; this.alpha = alpha; this.baseAlpha = alpha; this.twinkleSpeed = twinkleSpeed; this.phase = Math.random()*Math.PI*2;
+    }
+    Star.prototype.update = function(dt){
+      this.phase += this.twinkleSpeed * dt;
+      // oscila alpha entre 60% y 120% de base
+      this.alpha = this.baseAlpha * (0.6 + 0.4 * (1 + Math.sin(this.phase))/2);
+    }
+    Star.prototype.draw = function(){
+      ctx.beginPath();
+      ctx.globalAlpha = this.alpha;
+      ctx.fillStyle = 'white';
+      ctx.arc(this.x, this.y, this.r, 0, Math.PI*2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    function initStars(){
+      stars.length = 0;
+      const area = W*H;
+      const target = Math.max(80, Math.floor(area/9000));
+      for(let i=0;i<target;i++){
+        const x = Math.random()*W;
+        const y = Math.random()*H;
+        const r = Math.random()*1.4 + 0.2;
+        const alpha = rand(0.4, 0.95);
+        const speed = rand(0.002, 0.01);
+        stars.push(new Star(x,y,r,alpha,speed));
+      }
+    }
+
+    let last = performance.now();
+    function loop(now){
+      const dt = (now - last)/16.666; // frames relative to 60fps
+      last = now;
+      ctx.clearRect(0,0,W,H);
+      // fondo negro sutil (permite efecto de estrellas más suave)
+      ctx.fillStyle = 'rgba(0,0,0,0.4)';
+      ctx.fillRect(0,0,W,H);
+      for(let s of stars){ s.update(dt); s.draw(); }
+      requestAnimationFrame(loop);
+    }
+
+    initStars();
+    requestAnimationFrame(loop);
+
+    // --- Manejo del botón corazón ---
+    const btn = document.getElementById('heartBtn');
+    let navigating = false;
+    btn.addEventListener('click', (e)=>{
+      if(navigating) return;
+      navigating = true;
+      btn.classList.add('clicked');
+
+      // Efecto de sonido opcional (si el navegador lo permite) - comentado por simplicidad
+      // setTimeout para esperar la animación y luego redirigir
+      setTimeout(()=>{
+        // Transición final: hacemos fade out de todo para sentir el cambio
+        document.body.style.transition = 'opacity 550ms ease-in';
+        document.body.style.opacity = '0';
+        setTimeout(()=>{ window.location.href = 'universo.html'; }, 520);
+      }, 260);
+    });
+
+    // Hacer que Enter/Espacio pulse el botón (accesibilidad)
+    btn.addEventListener('keydown', (ev)=>{
+      if(ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); btn.click(); }
+    });
+
+  </script>
+</body>
+</html>
